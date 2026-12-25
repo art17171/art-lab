@@ -1,7 +1,7 @@
 // Two solvers. countSolutions proves a level has one answer. rate works the way
 // a person does, with no guessing, and reports how hard the level is.
 
-import { contains, overlaps, shapeOf } from './rules.js';
+import { contains, overlaps, shapeOf } from '../../holding/cutthegrid/js/rules.js';
 
 // Every rectangle each clue could own, before looking at any other piece.
 export function placements({ size, clues }, { ignoreShapes = false } = {}) {

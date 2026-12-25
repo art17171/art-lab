@@ -10,7 +10,8 @@ const PACE = { 1: 'gentle', 2: 'steady', 3: 'tricky' };
 const KEY = 'cut-the-grid:1';
 
 function load() {
-  const fresh = { at: 1, done: {}, open: {} };
+  // done and open hold pieces, best and clock hold milliseconds, all by level.
+  const fresh = { at: 1, auto: false, done: {}, open: {}, best: {}, clock: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (!saved) return fresh;
@@ -20,11 +21,15 @@ function load() {
         Array.isArray(ps) &&
         ps.every((p, i) => p.r >= 0 && p.c >= 0 && p.h > 0 && p.w > 0 && p.r + p.h <= level.size && p.c + p.w <= level.size
           && ps.every((q, j) => i === j || !overlaps(p, q)));
-      const { done = {}, open = {} } = saved;
+      const { done = {}, open = {}, best = {}, clock = {} } = saved;
+      const time = (ms) => Number.isFinite(ms) && ms > 0;
       if (fits(done[level.id]) && isSolved(level, done[level.id])) fresh.done[level.id] = done[level.id];
       if (fits(open[level.id])) fresh.open[level.id] = open[level.id];
+      if (fresh.done[level.id] && time(best[level.id])) fresh.best[level.id] = best[level.id];
+      if (time(clock[level.id])) fresh.clock[level.id] = clock[level.id];
     }
     if (levels[saved.at - 1]) fresh.at = saved.at;
+    fresh.auto = saved.auto === true;
   } catch { /* no storage, or not ours */ }
   return fresh;
 }
@@ -45,6 +50,38 @@ let corner = null; // first corner, when tapping two
 let drag = null; // { from, to } while a pointer is down
 let cursor = null; // keyboard position, once the keyboard is used
 let note = '';
+let won = ''; // what to say about the win just now, if there was one
+let onward = 0; // timeout that moves to the next level
+
+// ---- The clock. It runs only while an unsolved board is on screen.
+
+let spent = 0; // milliseconds from earlier stretches
+let since = null; // when this stretch began, or null while stopped
+
+const elapsed = () => spent + (since === null ? 0 : performance.now() - since);
+
+function clockTo(ms) {
+  spent = ms;
+  since = null;
+}
+
+function setClock() {
+  const run = !document.hidden && !$('play').hidden && !isSolved(level, pieces);
+  if (run) since ??= performance.now();
+  else clockTo(elapsed());
+}
+
+function showTime() {
+  // Levels solved before times were kept have none to show.
+  const text = isSolved(level, pieces) && !elapsed() ? '-:--' : clockText(elapsed());
+  if ($('time').textContent !== text) $('time').textContent = text;
+}
+
+function clockText(ms) {
+  const s = Math.floor(ms / 1000);
+  const two = (n) => String(n).padStart(2, '0');
+  return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
 
 // ---- Drawing
 
@@ -85,11 +122,11 @@ function paperFor(clues) {
 
 const papers = new Map(levels.map((l) => [l, paperFor(l.clues)]));
 
-const piecesSvg = (l, rects) =>
+const piecesSvg = (l, rects, hit = []) =>
   rects
     .map((p, i) => {
       const { problem, clue } = judge(p, l.clues);
-      const cls = problem ? 'piece wrong' : `piece c${papers.get(l)[l.clues.indexOf(clue)]}`;
+      const cls = problem ? 'piece wrong' : `piece c${papers.get(l)[l.clues.indexOf(clue)]}${hit.includes(p) ? ' hit' : ''}`;
       return rectSvg(p, 0.045, `class="${cls}" rx=".04" style="--i:${i}"`);
     })
     .join('');
@@ -97,11 +134,15 @@ const piecesSvg = (l, rects) =>
 const HATCH = `<defs><pattern id="hatch" width=".25" height=".25" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
   <rect class="hatch-ground" width=".25" height=".25"/><path class="hatch-line" d="M0 0V.25"/></pattern></defs>`;
 
-function draftSvg() {
-  if (!drag && !corner) return '';
-  const rect = drag ? rectFrom(corner && !moved() ? corner : drag.from, drag.to) : rectFrom(corner, cursor ?? corner);
+function draftRect() {
+  if (drag) return rectFrom(corner && !moved() ? corner : drag.from, drag.to);
+  return corner && rectFrom(corner, cursor ?? corner);
+}
+
+function draftSvg(rect, blocked) {
+  if (!rect) return '';
   const { problem, clue } = judge(rect, level.clues);
-  const cls = problem ? '' : `fits c${papers.get(level)[level.clues.indexOf(clue)]}`;
+  const cls = blocked ? 'blocked' : problem ? '' : `fits c${papers.get(level)[level.clues.indexOf(clue)]}`;
   return rectSvg(rect, 0.03, `class="draft ${cls}" rx=".04"`);
 }
 
@@ -109,16 +150,19 @@ function draw() {
   const { size, clues } = level;
   const solved = isSolved(level, pieces);
   const home = new Set(pieces.map((p) => judge(p, clues)).filter((v) => !v.problem).map((v) => v.clue));
+  const draft = draftRect();
+  // A plain press on a piece takes it back, so only a cut under way can be blocked.
+  const hit = draft && (corner || moved()) ? inTheWay(draft) : [];
   board.classList.toggle('solved', solved);
   board.setAttribute('viewBox', `0 0 ${size} ${size}`);
   board.innerHTML =
-    HATCH + linesSvg(size, 'lines') + piecesSvg(level, pieces) + linesSvg(size, 'over') + draftSvg() +
+    HATCH + linesSvg(size, 'lines') + piecesSvg(level, pieces, hit) + linesSvg(size, 'over') + draftSvg(draft, hit.length > 0) +
     clues.map((k, i) => tileSvg(k, `c${papers.get(level)[i]}${home.has(k) ? ' home' : ''}`)).join('') +
     (cursor && !solved ? rectSvg({ ...cursor, h: 1, w: 1 }, 0.05, 'class="cursor"') : '');
 
   $('name').textContent = `Level ${level.id}: ${size} by ${size}, ${PACE[level.tier]}`;
   $('count').textContent = `${covered(pieces)} of ${size ** 2} squares`;
-  $('status').textContent = solved ? `Level ${level.id} solved.` : say();
+  $('status').textContent = solved ? won || solvedBefore() : say();
   $('undo').hidden = solved;
   $('undo').disabled = past.length === 0;
   $('clear').disabled = pieces.length === 0;
@@ -126,13 +170,17 @@ function draw() {
   $('onward').hidden = !solved || level.id === levels.length;
   $('prev').disabled = level.id === 1;
   $('next').disabled = level.id === levels.length;
+  setClock();
+  showTime();
 }
 
 // ---- Words
 
 function say() {
-  if (drag && moved()) return measure(rectFrom(drag.from, drag.to));
-  if (corner) return cursor ? measure(rectFrom(corner, cursor)) : 'Corner set. Tap the opposite corner.';
+  const draft = draftRect();
+  if (draft && (corner || moved()) && inTheWay(draft).length) return 'That would cut into a finished piece.';
+  if (drag && moved()) return measure(draft);
+  if (corner) return cursor ? measure(draft) : 'Corner set. Tap the opposite corner.';
   if (note) return note;
   if (cursor) {
     const tile = level.clues.find((k) => same(k, cursor));
@@ -141,6 +189,9 @@ function say() {
   if (covered(pieces) === level.size ** 2) return 'The sheet is covered, but the striped pieces are wrong.';
   return pieces.length ? '' : 'Drag from corner to corner to cut a piece.';
 }
+
+const solvedBefore = () =>
+  `Level ${level.id} solved.${saved.best[level.id] ? ` Your best time is ${clockText(saved.best[level.id])}.` : ''}`;
 
 const measure = ({ h, w }) => `${w} across, ${h} down: ${h * w} ${h * w === 1 ? 'square' : 'squares'}`;
 
@@ -165,9 +216,29 @@ function change(next) {
   past.push(pieces);
   pieces = next;
   keep();
+  if (isSolved(level, pieces)) win();
+}
+
+function win() {
+  const time = elapsed();
+  const { id } = level;
+  const best = saved.best[id];
+  const text = clockText(time);
+  clockTo(time);
+  won = `Level ${id} solved in ${text}.`;
+  if (best && time < best) won += ` Your best yet, down from ${clockText(best)}.`;
+  else if (best) won += ` Your best is ${clockText(best)}.`;
+  saved.best[id] = Math.min(time, best ?? Infinity);
+  delete saved.clock[id];
+  save();
+  if (saved.auto && levels[id]) {
+    won += ` Level ${id + 1} is next.`;
+    onward = setTimeout(() => open(id + 1), 3000);
+  }
 }
 
 function keep() {
+  saved.clock[level.id] = Math.round(elapsed());
   if (isSolved(level, pieces)) {
     saved.done[level.id] = pieces;
     delete saved.open[level.id];
@@ -176,7 +247,15 @@ function keep() {
   save();
 }
 
+// Finished pieces are safe from a stray cut. Striped ones need redoing anyway,
+// so those can be drawn over.
+const inTheWay = (rect) => pieces.filter((p) => overlaps(p, rect) && !judge(p, level.clues).problem);
+
 function cutPiece(rect) {
+  if (inTheWay(rect).length) {
+    note = 'That would cut into a finished piece. To redo that piece, tap it first.';
+    return;
+  }
   note = explain(rect);
   change([...pieces.filter((p) => !overlaps(p, rect)), rect]);
 }
@@ -212,15 +291,25 @@ function tap(cell) {
 }
 
 function open(id) {
+  if (level) pause();
   level = levels[id - 1];
   pieces = saved.open[id] ?? saved.done[id] ?? [];
   past = [];
   corner = drag = cursor = null;
-  note = '';
+  note = won = '';
+  clockTo(isSolved(level, pieces) ? (saved.best[id] ?? 0) : (saved.clock[id] ?? 0));
   saved.at = id;
   save();
   if ($('play').hidden) show('play');
   draw();
+}
+
+// Stop everything that is under way: the clock, and a move to the next level.
+function pause() {
+  clearTimeout(onward);
+  clockTo(elapsed());
+  if (!isSolved(level, pieces)) saved.clock[level.id] = Math.round(spent);
+  save();
 }
 
 // ---- Pointer
@@ -313,8 +402,9 @@ function drawLevels() {
           .filter((l) => l.size === n)
           .map((l) => {
             const done = saved.done[l.id];
-            return `<button type="button" data-level="${l.id}" aria-label="Level ${l.id}${done ? ', solved' : ''}"${l === level ? ' aria-current="true"' : ''}>
-              <svg viewBox="0 0 ${n} ${n}" aria-hidden="true">${linesSvg(n, 'lines')}${piecesSvg(l, done ?? [])}</svg>${l.id}</button>`;
+            const time = saved.best[l.id] ? clockText(saved.best[l.id]) : '';
+            return `<button type="button" data-level="${l.id}" aria-label="Level ${l.id}${done ? ', solved' : ''}${time ? ` in ${time}` : ''}"${l === level ? ' aria-current="true"' : ''}>
+              <svg viewBox="0 0 ${n} ${n}" aria-hidden="true">${linesSvg(n, 'lines')}${piecesSvg(l, done ?? [])}</svg>${l.id}<small>${time}</small></button>`;
           })
           .join('')}</div>`,
     )
@@ -326,8 +416,10 @@ $('clear').addEventListener('click', () => {
   note = '';
   corner = null;
   if (isSolved(level, pieces)) {
+    clearTimeout(onward);
     pieces = [];
     past = [];
+    clockTo(0);
   } else change([]);
   draw();
 });
@@ -335,10 +427,36 @@ $('prev').addEventListener('click', () => open(level.id - 1));
 $('next').addEventListener('click', () => open(level.id + 1));
 $('onward').addEventListener('click', () => open(level.id + 1));
 $('show-levels').addEventListener('click', () => {
+  pause();
   drawLevels();
   show('levels');
 });
-$('hide-levels').addEventListener('click', () => show('play'));
+$('hide-levels').addEventListener('click', () => {
+  show('play');
+  draw();
+});
+$('auto').addEventListener('change', (e) => {
+  saved.auto = e.target.checked;
+  save();
+  if (saved.auto || !onward) return;
+  clearTimeout(onward);
+  won = won.replace(/ Level \d+ is next\.$/, '');
+  draw();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clockTo(elapsed());
+  if (!isSolved(level, pieces)) keep();
+  setClock();
+});
+setInterval(showTime, 200);
+
+// Progress made in another tab. Without this, the next save here would wipe it.
+addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  Object.assign(saved, load(), { at: level.id });
+  $('auto').checked = saved.auto;
+  if (!$('levels').hidden) drawLevels();
+});
 $('sheets').addEventListener('click', (e) => {
   const button = e.target.closest('[data-level]');
   if (button) open(+button.dataset.level);
@@ -349,4 +467,5 @@ $('shapes').innerHTML = [['wide', 6], ['tall', 3], ['square', 4], ['any', 8]]
   .join('');
 board.setAttribute('aria-label', 'Puzzle board');
 
+$('auto').checked = saved.auto;
 open(saved.at);

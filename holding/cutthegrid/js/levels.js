@@ -1,4 +1,4 @@
-// Written by tools/build-levels.mjs. Change that and rerun it, not this file.
+// Written by cut-the-grid/tools/build-levels.mjs. Change that and rerun it, not this file.
 //
 // [size, tier, lookahead steps, tiles]. A tile is its row, its column, the first
 // letter of its shape (any, square, tall, wide) and its number: 04w4 is row 0,

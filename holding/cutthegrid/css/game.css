@@ -77,7 +77,15 @@ button.go:hover { background: #ffd970; }
 #board.solved { cursor: default; }
 
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
-#count { margin-right: auto; font-variant-numeric: tabular-nums; }
+.tools p { margin-right: auto; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.tools b, .tools span { display: block; }
+.tools b { font-size: 24px; }
+
+.lever { display: flex; align-items: center; gap: 12px; width: fit-content; min-height: 44px; margin-top: 8px; cursor: pointer; }
+.lever input { flex: none; width: 48px; height: 28px; margin: 0; border: 2px solid var(--chalk); border-radius: 14px; background: var(--deep); appearance: none; cursor: pointer; }
+.lever input::before { content: ""; display: block; width: 18px; height: 18px; margin: 3px; border-radius: 50%; background: var(--chalk); }
+.lever input:checked { background: var(--go); }
+.lever input:checked::before { margin-left: 23px; background: var(--ink); }
 
 .rules { display: grid; align-content: start; gap: 12px; max-width: 60ch; margin: 0 auto; }
 #shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0; list-style: none; text-align: center; }
@@ -103,17 +111,21 @@ button.go:hover { background: #ffd970; }
 .num { fill: var(--ink); font: 700 36px Barlow, "Arial Narrow", sans-serif; text-anchor: middle; }
 .draft { fill: var(--ink); fill-opacity: .1; stroke: var(--ink); stroke-width: .06; stroke-dasharray: .16 .1; }
 .draft.fits { fill: var(--c); fill-opacity: .75; stroke-dasharray: none; }
+.draft.blocked { stroke: var(--bad); fill: var(--bad); fill-opacity: .15; }
+.piece.hit { stroke: var(--bad); stroke-width: .1; }
 .cursor { fill: none; stroke: #1b4f9c; stroke-width: .09; }
 
 @media (prefers-reduced-motion: no-preference) {
   .solved .piece { transform-box: fill-box; transform-origin: center; animation: pop .4s calc(var(--i) * 45ms) backwards; }
   @keyframes pop { 40% { transform: scale(.88); } }
+  .lever input::before { transition: margin .15s; }
 }
 
 /* All levels */
 #levels { max-width: 1040px; margin: 0 auto; }
 #sheets h3 { margin: 24px 0 10px; font-size: 18px; }
 #sheets div { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 12px; }
-#sheets button { padding: 6px 6px 4px; }
+#sheets button { padding: 6px 6px 4px; font-variant-numeric: tabular-nums; }
+#sheets small { display: block; min-height: 20px; font-size: 14px; font-weight: 500; line-height: 20px; }
 #sheets svg { display: block; width: 100%; background: var(--paper); }
 #sheets button[aria-current] { color: var(--ink); background: var(--go); }

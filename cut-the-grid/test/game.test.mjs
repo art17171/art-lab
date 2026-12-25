@@ -1,9 +1,9 @@
 // Run with: node --test cut-the-grid/test/game.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSolved, judge, overlaps, rectFrom } from '../js/rules.js';
-import { countSolutions, rate } from '../js/solver.js';
-import { levels } from '../js/levels.js';
+import { isSolved, judge, overlaps, rectFrom } from '../../holding/cutthegrid/js/rules.js';
+import { countSolutions, rate } from '../tools/solver.js';
+import { levels } from '../../holding/cutthegrid/js/levels.js';
 import { screenshot } from './screenshot.mjs';
 
 test('the screenshot board has two answers by number and one with its shapes', () => {

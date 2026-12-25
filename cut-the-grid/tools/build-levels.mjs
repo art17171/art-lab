@@ -1,10 +1,10 @@
-// Writes js/levels.js. Only needed to change the levels, never to run the game:
+// Writes holding/cutthegrid/js/levels.js. Only needed to change the levels, never to run the game:
 //   node cut-the-grid/tools/build-levels.mjs
 // The seed is fixed, so the same script always writes the same 50 levels.
 
 import { writeFileSync } from 'node:fs';
-import { shapeOf } from '../js/rules.js';
-import { countSolutions, rate } from '../js/solver.js';
+import { shapeOf } from '../../holding/cutthegrid/js/rules.js';
+import { countSolutions, rate } from './solver.js';
 
 // Each row is a run of levels. shaped is the share of tiles that show a shape
 // (more is easier), pool is how many boards to make before choosing the run.
@@ -128,8 +128,8 @@ const rows = levels.map(
     `  [${size}, ${tier}, ${looks}, '${clues.map((k) => `${k.r}${k.c}${k.shape[0]}${k.n}`).join(' ')}'],`,
 );
 writeFileSync(
-  new URL('../js/levels.js', import.meta.url),
-  `// Written by tools/build-levels.mjs. Change that and rerun it, not this file.
+  new URL('../../holding/cutthegrid/js/levels.js', import.meta.url),
+  `// Written by cut-the-grid/tools/build-levels.mjs. Change that and rerun it, not this file.
 //
 // [size, tier, lookahead steps, tiles]. A tile is its row, its column, the first
 // letter of its shape (any, square, tall, wide) and its number: 04w4 is row 0,
