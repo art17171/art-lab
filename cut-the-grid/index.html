@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut the Grid</title>
+<meta name="claude:search" content="A logic puzzle game with 50 levels. The player cuts a sheet of squared paper into coloured rectangles so that each piece covers one numbered tile and exactly that many squares. White paper on a blue cutting mat. A Shikaku or divide-by-rectangles puzzle, similar to the Patches daily puzzle.">
+<meta name="description" content="Fifty logic puzzles. Cut the sheet into rectangles, one numbered tile in each.">
+<meta name="theme-color" content="#1b4f9c">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+
+<header>
+  <h1>Cut the Grid</h1>
+  <button id="show-levels" type="button">All levels</button>
+</header>
+
+<main id="play">
+  <section class="desk">
+    <div class="which">
+      <button id="prev" type="button" aria-label="Previous level">&larr;</button>
+      <h2 id="name">Level 1</h2>
+      <button id="next" type="button" aria-label="Next level">&rarr;</button>
+    </div>
+    <p id="status" role="status"></p>
+    <svg id="board" tabindex="0" role="application" aria-describedby="how"></svg>
+    <div class="tools">
+      <p id="count"></p>
+      <button id="undo" type="button">Undo</button>
+      <button id="clear" type="button">Start over</button>
+      <button id="onward" type="button" class="go" hidden>Next level</button>
+    </div>
+  </section>
+
+  <section class="rules" id="how">
+    <h2>How to play</h2>
+    <p>Cut the whole sheet into rectangles. Each piece holds one tile, and the tile’s number is how many squares the piece covers.</p>
+    <p>A tile’s outline is the shape its piece must be.</p>
+    <ul id="shapes"></ul>
+    <p>Drag from corner to corner, or tap one corner and then the other. Tap a piece to take it back.</p>
+    <p class="keys">On a keyboard, use the arrow keys to move, Enter to set each corner, Delete to take a piece back and U to undo.</p>
+  </section>
+</main>
+
+<main id="levels" hidden>
+  <div class="bar">
+    <h2 id="tally">Levels</h2>
+    <button id="hide-levels" type="button">Back to the board</button>
+  </div>
+  <div id="sheets"></div>
+</main>
+
+<noscript><p>This game needs JavaScript.</p></noscript>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

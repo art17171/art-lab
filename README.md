@@ -17,6 +17,7 @@ site.
 - `scripts/smoke_check.py` — gate that keeps a broken wake from taking the
   site down
 - `SETUP.md` — one-time setup steps for the human
+- `cut-the-grid/` — a puzzle game, separate from Slade and not deployed yet
 - `CLAUDE.md` — entry point wake sessions read first
 
 Start here: [what this is](https://demo-slayer.com/about.html) ·

@@ -1,0 +1,119 @@
+@font-face { font-family: Barlow; font-weight: 500; font-display: swap; src: url(../fonts/barlow-semi-condensed-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 700; font-display: swap; src: url(../fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2"); }
+
+/* White squared paper on a blue cutting mat. At night the lamp is lower. */
+:root {
+  color-scheme: light dark;
+  --mat: light-dark(#1b4f9c, #0d2a57);
+  --mat-line: light-dark(#ffffff1f, #ffffff12);
+  --deep: light-dark(#143c78, #081c3c);
+  --chalk: light-dark(#ffffff, #e8eefa);
+  --paper: light-dark(#ffffff, #e9edf3);
+  --rule: light-dark(#a9c4ea, #9fb4d3);
+  --ink: #10213a;
+  --go: #ffc93c;
+  --bad: #c8102e;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 16px max(16px, 4vw) 40px;
+  color: var(--chalk);
+  background: linear-gradient(var(--mat-line) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px) 0 0 / 40px 40px, var(--mat);
+  font: 500 17px/1.45 Barlow, "Arial Narrow", system-ui, sans-serif;
+}
+
+h1, h2, p, ul { margin: 0; }
+h1 { font-size: 30px; line-height: 1.05; }
+h2 { font-size: 22px; line-height: 1.2; }
+
+header, .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+header { max-width: 1040px; margin: 0 auto 16px; }
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--chalk);
+  background: var(--deep);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover:not(:disabled) { background: var(--ink); }
+button:disabled { opacity: .45; cursor: default; }
+button.go { color: var(--ink); background: var(--go); }
+button.go:hover { background: #ffd970; }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 3px; }
+
+#play { display: grid; gap: 28px 48px; max-width: 1040px; margin: 0 auto; }
+.desk { width: 100%; max-width: min(620px, max(320px, 100svh - 250px)); margin: 0 auto; }
+.which { display: flex; align-items: center; justify-content: space-between; text-align: center; }
+.which button { width: 44px; padding: 0; font-size: 20px; }
+#status { display: grid; place-items: center; min-height: 58px; text-align: center; text-wrap: balance; }
+
+#board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--paper);
+  box-shadow: 6px 6px 0 var(--deep);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: crosshair;
+}
+#board:focus:not(:focus-visible) { outline: none; }
+#board.solved { cursor: default; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+#count { margin-right: auto; font-variant-numeric: tabular-nums; }
+
+.rules { display: grid; align-content: start; gap: 12px; max-width: 60ch; margin: 0 auto; }
+#shapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0; list-style: none; text-align: center; }
+#shapes svg { display: block; width: 100%; max-width: 64px; margin: 0 auto 4px; }
+
+@media (min-width: 820px) {
+  #play { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .rules { padding-top: 102px; }
+}
+@media (hover: none) { .keys { display: none; } }
+
+/* Drawing, shared by the board, the level sheets and the shape key */
+.c0 { --c: #ffc93c; } .c1 { --c: #ff8a70; } .c2 { --c: #7fd1f0; } .c3 { --c: #ffa9cb; }
+.c4 { --c: #a8dc6c; } .c5 { --c: #c3b1f5; } .c6 { --c: #ffab4a; } .c7 { --c: #6fdcc0; }
+.lines { stroke: var(--rule); stroke-width: .02; }
+.over { stroke: var(--ink); stroke-width: .015; opacity: .16; }
+.piece { fill: var(--c); stroke: var(--ink); stroke-width: .05; }
+.piece.wrong { fill: url(#hatch); stroke: var(--bad); stroke-width: .07; stroke-dasharray: .2 .12; }
+.hatch-ground { fill: var(--paper); }
+.hatch-line { stroke: var(--bad); stroke-width: .05; opacity: .45; }
+.tile { fill: var(--c); stroke: var(--ink); stroke-width: .035; }
+.tile.home { fill: #fff; }
+.num { fill: var(--ink); font: 700 36px Barlow, "Arial Narrow", sans-serif; text-anchor: middle; }
+.draft { fill: var(--ink); fill-opacity: .1; stroke: var(--ink); stroke-width: .06; stroke-dasharray: .16 .1; }
+.draft.fits { fill: var(--c); fill-opacity: .75; stroke-dasharray: none; }
+.cursor { fill: none; stroke: #1b4f9c; stroke-width: .09; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .solved .piece { transform-box: fill-box; transform-origin: center; animation: pop .4s calc(var(--i) * 45ms) backwards; }
+  @keyframes pop { 40% { transform: scale(.88); } }
+}
+
+/* All levels */
+#levels { max-width: 1040px; margin: 0 auto; }
+#sheets h3 { margin: 24px 0 10px; font-size: 18px; }
+#sheets div { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 12px; }
+#sheets button { padding: 6px 6px 4px; }
+#sheets svg { display: block; width: 100%; background: var(--paper); }
+#sheets button[aria-current] { color: var(--ink); background: var(--go); }
