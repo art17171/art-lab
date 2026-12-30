@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut the Grid: players</title>
+<style nonce="NONCE">
+:root { color-scheme: light dark; --line: light-dark(#d5dce6, #33415a); --accent: light-dark(#1b4f9c, #8db8f5); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; font: 16px/1.5 system-ui, sans-serif; background: light-dark(#fff, #10192b); color: light-dark(#10213a, #e8eefa); }
+h1 { margin: 0 0 16px; font-size: 26px; }
+h2 { margin: 36px 0 8px; font-size: 19px; }
+p { margin: 0 0 8px; }
+#sums { display: flex; flex-wrap: wrap; gap: 8px 40px; }
+#sums b { display: block; font-size: 30px; line-height: 1.2; }
+.wide { margin-bottom: 10px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-weight: 600; }
+th:first-child, td:first-child { text-align: left; }
+td:last-child:has(button) { padding-right: 0; }
+.off { opacity: .55; }
+button, input { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+button { cursor: pointer; }
+button:hover { border-color: var(--accent); }
+td button { min-height: 32px; margin-left: 6px; padding: 0 8px; font-size: 14px; }
+input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-color: var(--accent); }
+label.tick { display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 44px; }
+#note { min-height: 24px; color: light-dark(#b00d28, #ff9aa8); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<h1>Cut the Grid: players</h1>
+<p id="note" role="alert"></p>
+
+<form id="door">
+  <p><label for="password">Password</label></p>
+  <input id="user" type="text" autocomplete="username" value="art" hidden>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button>Open</button>
+</form>
+
+<main id="inside" hidden>
+  <div id="sums"></div>
+  <label class="tick"><input id="show" type="checkbox"> Show player counts in the game</label>
+  <p>The numbers are kept either way. Turning this on or off never resets them.</p>
+
+  <h2>By day</h2>
+  <div class="wide"><table id="days"></table></div>
+  <p>Someone counts as playing once they cut their first piece that day. Days are in UTC. A second browser or device counts as another player.</p>
+
+  <h2>By level</h2>
+  <div class="wide"><table id="levels"></table></div>
+
+  <h2>Leaderboard names</h2>
+  <div class="wide"><table id="players"></table></div>
+
+  <h2>Groups</h2>
+  <div class="wide"><table id="groups"></table></div>
+</main>
+
+<script type="module" nonce="NONCE">
+const $ = (id) => document.getElementById(id);
+let password = sessionStorage.getItem('password') ?? '';
+
+async function call(name, body = {}) {
+  $('note').textContent = '';
+  try {
+    const reply = await fetch(`/admin/${name}`, { method: 'POST', body: JSON.stringify({ ...body, password }) });
+    const answer = await reply.json();
+    if (reply.ok) return answer;
+    if (reply.status === 401) lock();
+    $('note').textContent = answer.error;
+  } catch {
+    $('note').textContent = 'No answer from the server. Try again.';
+  }
+  return null;
+}
+
+function lock() {
+  password = '';
+  sessionStorage.removeItem('password');
+  $('inside').hidden = true;
+  $('door').hidden = false;
+}
+
+// Names come from players, so everything goes in as text, never as HTML.
+function fill(id, heads, rows, empty) {
+  const row = (cells, tag) => {
+    const tr = document.createElement('tr');
+    for (const cell of cells) {
+      const box = document.createElement(tag);
+      box.append(...[cell].flat());
+      tr.append(box);
+    }
+    return tr;
+  };
+  const table = $(id);
+  table.replaceChildren(row(rows.length ? heads : [empty], rows.length ? 'th' : 'td'));
+  for (const { cells, off } of rows) {
+    const tr = row(cells, 'td');
+    tr.classList.toggle('off', !!off);
+    table.append(tr);
+  }
+}
+
+function button(text, act) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.addEventListener('click', async () => {
+    const done = await act();
+    if (done) await refresh();
+  });
+  return b;
+}
+
+const clock = (ms) => {
+  const s = Math.floor(ms / 1000);
+  const two = (n) => String(n).padStart(2, '0');
+  return s < 3600 ? `${Math.floor(s / 60)}:${two(s % 60)}` : `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+};
+const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+async function refresh() {
+  const d = await call('data');
+  if (!d) return;
+  $('door').hidden = true;
+  $('inside').hidden = false;
+  $('show').checked = d.showCounts;
+
+  const today = d.days.find((x) => x.day === day(Date.now()));
+  $('sums').replaceChildren(...[[today?.today ?? 0, 'playing today'], [d.total, 'players so far'], [d.joined, 'on the leaderboard']].map(([n, text]) => {
+    const p = document.createElement('p');
+    const b = document.createElement('b');
+    b.textContent = n.toLocaleString();
+    p.append(b, text);
+    return p;
+  }));
+
+  fill('days', ['Day', 'Playing', 'New', 'Levels started', 'Levels solved'],
+    d.days.map((x) => ({ cells: [x.day, x.today, x.new, x.start, x.solve].map(String) })), 'Nobody has played yet.');
+  fill('levels', ['Level', 'Started', 'Solved', 'Finished it'],
+    d.levels.map((x) => ({ cells: [x.level, x.start, x.solve, x.start ? `${Math.round((100 * x.solve) / x.start)}%` : ''].map(String) })), 'No levels started yet.');
+  fill('players', ['Nickname', 'Joined', 'Solved', 'Total time', 'Shown to', ''],
+    d.players.map((p) => ({
+      off: p.hidden,
+      cells: [p.name, day(p.joined), String(p.solved), clock(p.total), p.hidden ? 'nobody' : p.open ? 'everyone' : 'groups only', [
+        button(p.hidden ? 'Unhide' : 'Hide', () => call('hide', { id: p.id, on: !p.hidden })),
+        button('Rename', () => { const name = prompt('New nickname', p.name); return name && call('rename', { id: p.id, name }); }),
+        button('Delete', () => confirm(`Delete ${p.name} and all their times?`) && call('delete', { id: p.id })),
+      ]],
+    })), 'Nobody has joined yet.');
+  fill('groups', ['Group', 'Code', 'Made', 'Members', ''],
+    d.groups.map((g) => ({
+      cells: [g.name, g.code, day(g.made), String(g.size), [
+        button('Rename', () => { const name = prompt('New group name', g.name); return name && call('group/rename', { code: g.code, name }); }),
+        button('Delete', () => confirm(`Delete the group ${g.name}? Its members keep their times.`) && call('group/delete', { code: g.code })),
+      ]],
+    })), 'No groups yet.');
+}
+
+$('door').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  password = $('password').value;
+  await refresh();
+  if ($('inside').hidden) return;
+  $('password').value = '';
+  sessionStorage.setItem('password', password);
+});
+$('show').addEventListener('change', async (e) => {
+  if (!(await call('show-counts', { on: e.target.checked }))) e.target.checked = !e.target.checked;
+});
+if (password) refresh();
+</script>
+</body>
+</html>

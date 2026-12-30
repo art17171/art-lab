@@ -1,0 +1,14 @@
+// The score service at scores.demo-slayer.com. Cloudflare deploys this folder
+// when it changes on main. See ../README.md.
+{
+  "name": "cut-the-grid-scores",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "scores.demo-slayer.com", "custom_domain": true }],
+  "durable_objects": { "bindings": [{ "name": "SCORES", "class_name": "Scores" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scores"] }],
+  // Pages that may use the service. ADMIN_KEY is a secret, set in the dashboard.
+  "vars": { "ORIGINS": "https://demo-slayer.com" }
+}
