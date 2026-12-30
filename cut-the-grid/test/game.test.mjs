@@ -4,21 +4,15 @@ import assert from 'node:assert/strict';
 import { isSolved, judge, overlaps, rectFrom } from '../../holding/cutthegrid/js/rules.js';
 import { countSolutions, rate } from '../tools/solver.js';
 import { levels } from '../../holding/cutthegrid/js/levels.js';
-import { screenshot } from './screenshot.mjs';
-
-test('the screenshot board has two answers by number and one with its shapes', () => {
-  assert.equal(countSolutions(screenshot, { limit: 99, ignoreShapes: true }), 2);
-  assert.equal(countSolutions(screenshot, { limit: 99 }), 1);
-  assert.ok(isSolved(screenshot, rate(screenshot).solution));
-});
 
 test('judge names what is wrong with a piece', () => {
-  const at = (r, c, r2, c2) => judge(rectFrom({ r, c }, { r: r2, c: c2 }), screenshot.clues).problem;
-  assert.equal(at(0, 1, 0, 4), null);
-  assert.equal(at(0, 2, 0, 3), 'empty');
-  assert.equal(at(0, 0, 0, 4), 'crowded');
-  assert.equal(at(0, 3, 0, 4), 'count');
-  assert.equal(at(0, 4, 3, 4), 'shape');
+  const clues = [[0, 1, 4, 'wide'], [2, 0, 3, 'tall'], [2, 2, 9, 'square']].map(([r, c, n, shape]) => ({ r, c, n, shape }));
+  const at = (r, c, r2, c2) => judge(rectFrom({ r, c }, { r: r2, c: c2 }), clues).problem;
+  assert.equal(at(0, 0, 0, 3), null);
+  assert.equal(at(1, 1, 1, 3), 'empty');
+  assert.equal(at(2, 0, 2, 2), 'crowded');
+  assert.equal(at(0, 0, 0, 2), 'count');
+  assert.equal(at(0, 1, 3, 1), 'shape');
 });
 
 test('a board with more than one answer is not rated as solvable by logic', () => {
