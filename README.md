@@ -18,7 +18,8 @@ site.
   site down
 - `SETUP.md` — one-time setup steps for the human
 - `holding/cutthegrid/` — Cut the Grid, a puzzle game separate from Slade, live at
-  demo-slayer.com/cutthegrid; its level generator and tests are in `cut-the-grid/`
+  demo-slayer.com/cutthegrid; its level generator, score service and tests are
+  in `cut-the-grid/`
 - `CLAUDE.md` — entry point wake sessions read first
 
 Start here: [what this is](https://demo-slayer.com/about.html) ·

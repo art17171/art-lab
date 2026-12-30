@@ -1,5 +1,7 @@
 import { covered, isSolved, judge, overlaps, rectFrom } from './rules.js';
 import { levels } from './levels.js';
+import * as scores from './scores.js';
+import { leaderboard } from './leaderboard.js';
 
 const $ = (id) => document.getElementById(id);
 const board = $('board');
@@ -10,8 +12,9 @@ const PACE = { 1: 'gentle', 2: 'steady', 3: 'tricky' };
 const KEY = 'cut-the-grid:1';
 
 function load() {
-  // done and open hold pieces, best and clock hold milliseconds, all by level.
-  const fresh = { at: 1, auto: false, done: {}, open: {}, best: {}, clock: {} };
+  // done and open hold pieces. first (the first solve), best and clock hold
+  // milliseconds. All are by level.
+  const fresh = { at: 1, auto: false, done: {}, open: {}, first: {}, best: {}, clock: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (!saved) return fresh;
@@ -21,11 +24,13 @@ function load() {
         Array.isArray(ps) &&
         ps.every((p, i) => p.r >= 0 && p.c >= 0 && p.h > 0 && p.w > 0 && p.r + p.h <= level.size && p.c + p.w <= level.size
           && ps.every((q, j) => i === j || !overlaps(p, q)));
-      const { done = {}, open = {}, best = {}, clock = {} } = saved;
+      const { done = {}, open = {}, first = {}, best = {}, clock = {} } = saved;
       const time = (ms) => Number.isFinite(ms) && ms > 0;
       if (fits(done[level.id]) && isSolved(level, done[level.id])) fresh.done[level.id] = done[level.id];
       if (fits(open[level.id])) fresh.open[level.id] = open[level.id];
       if (fresh.done[level.id] && time(best[level.id])) fresh.best[level.id] = best[level.id];
+      // Before the leaderboard, only the best time was kept.
+      if (fresh.best[level.id]) fresh.first[level.id] = time(first[level.id]) ? first[level.id] : best[level.id];
       if (time(clock[level.id])) fresh.clock[level.id] = clock[level.id];
     }
     if (levels[saved.at - 1]) fresh.at = saved.at;
@@ -51,6 +56,7 @@ let drag = null; // { from, to } while a pointer is down
 let cursor = null; // keyboard position, once the keyboard is used
 let note = '';
 let won = ''; // what to say about the win just now, if there was one
+let then = ''; // and about what comes next
 let onward = 0; // timeout that moves to the next level
 
 // ---- The clock. It runs only while an unsolved board is on screen.
@@ -162,12 +168,13 @@ function draw() {
 
   $('name').textContent = `Level ${level.id}: ${size} by ${size}, ${PACE[level.tier]}`;
   $('count').textContent = `${covered(pieces)} of ${size ** 2} squares`;
-  $('status').textContent = solved ? won || solvedBefore() : say();
+  $('status').textContent = solved ? (won ? won + then : solvedBefore()) : say();
   $('undo').hidden = solved;
   $('undo').disabled = past.length === 0;
   $('clear').disabled = pieces.length === 0;
   $('clear').textContent = solved ? 'Play again' : 'Start over';
   $('onward').hidden = !solved || level.id === levels.length;
+  $('brag').hidden = !solved || !!scores.me();
   $('prev').disabled = level.id === 1;
   $('next').disabled = level.id === levels.length;
   setClock();
@@ -224,18 +231,34 @@ function win() {
   const { id } = level;
   const best = saved.best[id];
   const text = clockText(time);
+  const firstTry = !saved.first[id];
   clockTo(time);
   won = `Level ${id} solved in ${text}.`;
   if (best && time < best) won += ` Your best yet, down from ${clockText(best)}.`;
   else if (best) won += ` Your best is ${clockText(best)}.`;
+  if (firstTry) saved.first[id] = Math.round(time);
   saved.best[id] = Math.min(time, best ?? Infinity);
   delete saved.clock[id];
   save();
   if (saved.auto && levels[id]) {
-    won += ` Level ${id + 1} is next.`;
+    then = ` Level ${id + 1} is next.`;
     onward = setTimeout(() => open(id + 1), 3000);
   }
+  if (firstTry) report(id);
 }
+
+// Send a first-try time, then add how it ranks if that win is still on screen.
+async function report(id) {
+  const win = won;
+  const [rank, solvedBy] = await Promise.all([scores.post(saved, id), scores.solved(id)]);
+  if (won !== win || level.id !== id) return;
+  if (rank) won += ` You’re ${nth(rank.place)} of ${rank.of}${rank.group ? ` in ${rank.group}` : ''}.`;
+  if (solvedBy > 1) won += ` ${solvedBy.toLocaleString()} people have solved it.`;
+  draw();
+}
+
+const teen = (n) => n % 100 > 10 && n % 100 < 14;
+const nth = (n) => n + ((!teen(n) && { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10]) || 'th');
 
 function keep() {
   saved.clock[level.id] = Math.round(elapsed());
@@ -257,6 +280,7 @@ function cutPiece(rect) {
     return;
   }
   note = explain(rect);
+  scores.cut(level.id, !!saved.first[level.id]);
   change([...pieces.filter((p) => !overlaps(p, rect)), rect]);
 }
 
@@ -296,7 +320,7 @@ function open(id) {
   pieces = saved.open[id] ?? saved.done[id] ?? [];
   past = [];
   corner = drag = cursor = null;
-  note = won = '';
+  note = won = then = '';
   clockTo(isSolved(level, pieces) ? (saved.best[id] ?? 0) : (saved.clock[id] ?? 0));
   saved.at = id;
   save();
@@ -388,8 +412,9 @@ document.addEventListener('keydown', (e) => {
 // ---- Buttons and the level list
 
 function show(view) {
-  for (const id of ['play', 'levels']) $(id).hidden = id !== view;
+  for (const id of ['play', 'levels', 'scores']) $(id).hidden = id !== view;
   $('show-levels').hidden = view === 'levels';
+  $('show-scores').hidden = view === 'scores';
   scrollTo(0, 0);
 }
 
@@ -419,6 +444,7 @@ $('clear').addEventListener('click', () => {
     clearTimeout(onward);
     pieces = [];
     past = [];
+    won = then = '';
     clockTo(0);
   } else change([]);
   draw();
@@ -431,16 +457,18 @@ $('show-levels').addEventListener('click', () => {
   drawLevels();
   show('levels');
 });
-$('hide-levels').addEventListener('click', () => {
-  show('play');
-  draw();
-});
+for (const id of ['hide-levels', 'hide-scores']) {
+  $(id).addEventListener('click', () => {
+    show('play');
+    draw();
+  });
+}
 $('auto').addEventListener('change', (e) => {
   saved.auto = e.target.checked;
   save();
   if (saved.auto || !onward) return;
   clearTimeout(onward);
-  won = won.replace(/ Level \d+ is next\.$/, '');
+  then = '';
   draw();
 });
 document.addEventListener('visibilitychange', () => {
@@ -469,3 +497,14 @@ board.setAttribute('aria-label', 'Puzzle board');
 
 $('auto').checked = saved.auto;
 open(saved.at);
+
+const openScores = leaderboard({
+  saved, clockText, levels,
+  show(view) {
+    pause();
+    show(view);
+  },
+});
+$('show-scores').addEventListener('click', () => openScores());
+$('brag').addEventListener('click', () => openScores(true));
+scores.post(saved); // anything that couldn't be sent last time

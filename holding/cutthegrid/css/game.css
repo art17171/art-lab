@@ -36,6 +36,12 @@ h2 { font-size: 22px; line-height: 1.2; }
 
 header, .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 header { max-width: 1040px; margin: 0 auto 16px; }
+nav { display: flex; gap: 8px; }
+@media (max-width: 480px) {
+  h1 { font-size: 23px; }
+  nav button { padding: 0 10px; }
+}
+@media (max-width: 350px) { h1 { font-size: 20px; } }
 
 button {
   min-height: 44px;
@@ -121,7 +127,37 @@ button.go:hover { background: #ffd970; }
   .lever input::before { transition: margin .15s; }
 }
 
-/* All levels */
+/* Leaderboard */
+#scores { max-width: 620px; margin: 0 auto; }
+#scores h3 { margin: 0; font-size: 18px; }
+#scores-note, #ranks-note { min-height: 25px; margin: 10px 0; }
+.card { display: grid; gap: 12px; margin-bottom: 20px; padding: 16px; border-radius: 6px; background: var(--deep); }
+#invite { grid-template-columns: 1fr auto; align-items: center; }
+.small { font-size: 15px; }
+.field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.field label { flex: 1 0 100%; }
+.field span { margin-right: auto; overflow-wrap: anywhere; }
+.field input { flex: 1 1 140px; }
+input[type="text"], select { min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; color: var(--ink); background: var(--paper); font: inherit; }
+#scores .lever { margin: 0; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.picks select { display: block; width: 100%; margin-top: 4px; text-overflow: ellipsis; }
+#ranks { width: 100%; margin-top: 16px; border-collapse: collapse; color: var(--ink); background: var(--paper); box-shadow: 6px 6px 0 var(--deep); font-variant-numeric: tabular-nums; }
+#ranks[aria-busy] { opacity: .6; }
+#ranks th, #ranks td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+#ranks th { font-size: 15px; font-weight: 500; }
+#ranks :is(th, td):first-child { padding-left: 12px; }
+#ranks :is(th, td):nth-child(2) { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#ranks .me { background: var(--go); font-weight: 700; }
+#mine { display: grid; gap: 14px; margin-top: 28px; }
+#mine h3:not(:first-child) { margin-top: 14px; }
+#groups { display: grid; gap: 8px; padding: 0; list-style: none; }
+#groups:empty { display: none; }
+#groups li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#groups span { flex: 1 1 260px; overflow-wrap: anywhere; }
+#remove { justify-self: start; margin-top: 14px; }
+
+/* Levels */
 #levels { max-width: 1040px; margin: 0 auto; }
 #sheets h3 { margin: 24px 0 10px; font-size: 18px; }
 #sheets div { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 12px; }

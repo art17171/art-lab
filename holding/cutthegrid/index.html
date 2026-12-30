@@ -14,7 +14,10 @@
 
 <header>
   <h1>Cut the Grid</h1>
-  <button id="show-levels" type="button">All levels</button>
+  <nav>
+    <button id="show-levels" type="button">Levels</button>
+    <button id="show-scores" type="button">Leaderboard</button>
+  </nav>
 </header>
 
 <main id="play">
@@ -33,6 +36,7 @@
       <button id="onward" type="button" class="go" hidden>Next level</button>
     </div>
     <label class="lever"><input id="auto" type="checkbox" role="switch"> Go to the next level by itself</label>
+    <button id="brag" type="button" hidden>Put your time on the leaderboard</button>
   </section>
 
   <section class="rules" id="how">
@@ -41,7 +45,8 @@
     <p>A tile’s outline is the shape its piece must be.</p>
     <ul id="shapes"></ul>
     <p>Drag from corner to corner, or tap one corner and then the other. Tap a piece to take it back. You can’t cut into a finished piece, only a striped one.</p>
-    <p>The clock runs while the board is on screen. Open All levels to pause it.</p>
+    <p>The clock runs while the board is on screen. Open Levels or Leaderboard to pause it.</p>
+    <p>The leaderboard uses your time from the first time you solve a level. Playing again only improves your own best.</p>
     <p class="keys">On a keyboard, use the arrow keys to move, Enter to set each corner, Delete to take a piece back and U to undo.</p>
   </section>
 </main>
@@ -52,6 +57,60 @@
     <button id="hide-levels" type="button">Back to the board</button>
   </div>
   <div id="sheets"></div>
+</main>
+
+<main id="scores" hidden>
+  <div class="bar">
+    <h2>Leaderboard</h2>
+    <button id="hide-scores" type="button">Back to the board</button>
+  </div>
+  <p id="scores-note" role="status"></p>
+
+  <p id="invite" class="card" hidden><span>You’re invited to join <b id="invite-name"></b>.</span> <button id="accept" type="button" class="go">Join</button></p>
+
+  <form id="join" class="card">
+    <h3 id="join-title">Put your times on the leaderboard</h3>
+    <div class="field">
+      <label for="join-name">Nickname</label>
+      <input id="join-name" type="text" maxlength="16" autocomplete="nickname" required>
+      <button class="go">Join</button>
+    </div>
+    <label class="lever"><input id="join-open" type="checkbox" role="switch" checked> Show me to everyone, not only my groups</label>
+    <p class="small">Only your nickname, your times and your groups are stored. No email or password. Anyone can see a nickname that is shown to everyone.</p>
+  </form>
+
+  <div class="picks">
+    <label>Players <select id="who"></select></label>
+    <label>Levels <select id="what"></select></label>
+  </div>
+  <table id="ranks" hidden><thead></thead><tbody></tbody></table>
+  <p id="ranks-note" role="status"></p>
+
+  <section id="mine" hidden>
+    <h3>You</h3>
+    <p class="field"><span>You’re playing as <b id="my-name"></b>.</span> <button id="change-name" type="button">Change</button></p>
+    <form id="rename" class="field" hidden>
+      <label for="new-name">New nickname</label>
+      <input id="new-name" type="text" maxlength="16" autocomplete="nickname" required>
+      <button>Save</button>
+    </form>
+    <label class="lever"><input id="open" type="checkbox" role="switch"> Show me to everyone, not only my groups</label>
+
+    <h3>Your groups</h3>
+    <p>A group has its own leaderboard that only its members can see.</p>
+    <ul id="groups"></ul>
+    <form id="new-group" class="field">
+      <label for="group-name">Start a group</label>
+      <input id="group-name" type="text" maxlength="24" placeholder="Group name" autocomplete="off" required>
+      <button>Start</button>
+    </form>
+    <form id="join-group" class="field">
+      <label for="group-code">Join with a code</label>
+      <input id="group-code" type="text" maxlength="12" placeholder="Six characters" autocomplete="off" autocapitalize="characters" required>
+      <button>Join</button>
+    </form>
+    <button id="remove" type="button">Remove me from the leaderboard</button>
+  </section>
 </main>
 
 <noscript><p>This game needs JavaScript.</p></noscript>
