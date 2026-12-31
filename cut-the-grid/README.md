@@ -46,14 +46,14 @@ haven't joined beyond adding one to a total. The game works the same without it.
 - `server/worker.js`: the Cloudflare end
 - `server/admin.html`: the owner's page, at scores.demo-slayer.com/admin
 - `server/blocked.js`: words kept out of names
+- `wrangler.jsonc`, at the top of the repo: the deploy settings
 
-Cloudflare deploys it from `main` when the service, `rules.js` or `levels.js`
-changes. The setup there is: root directory `cut-the-grid/server`, deploy command
-`npx wrangler@4.177.0 deploy`, and a secret named `ADMIN_KEY` of at least 12
-characters, which is the password for the owner's page. Player counts show up in
-the game when the switch on that page is on. The numbers are kept either way.
+Cloudflare deploys it from `main` on every push, with its default settings. The
+one thing to set there is a secret named `ADMIN_KEY` of at least 12 characters,
+which is the password for the owner's page. Player counts show up in the game
+when the switch on that page is on. The numbers are kept either way.
 
-To run it locally, from `cut-the-grid/server`:
+To run it locally, from the top of the repo:
 
 ```
 npx wrangler@4.177.0 dev --var ORIGINS:http://localhost:8000 --var "ADMIN_KEY:a local password"
