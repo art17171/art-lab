@@ -1,8 +1,9 @@
-// The score service at scores.demo-slayer.com. Cloudflare deploys this folder
-// when it changes on main. See ../README.md.
+// Deploys the score service for Cut the Grid, at scores.demo-slayer.com, and
+// nothing else in this repo. It sits up here because Cloudflare looks for it at
+// the top. The service is in cut-the-grid/server/.
 {
   "name": "cut-the-grid-scores",
-  "main": "worker.js",
+  "main": "cut-the-grid/server/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
